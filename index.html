@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- INKredible 718 coexistence launcher (Embedded Signup v4 config). No secrets in this file.
+     Domain must be in FLfB > Settings > Allowed domains for the JavaScript SDK (+ Valid OAuth redirect URIs). -->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>INKredible – connect WhatsApp Business app</title>
+<style>body{font-family:system-ui;max-width:780px;margin:40px auto;padding:0 12px}pre{background:#f4f4f4;padding:10px;white-space:pre-wrap;word-break:break-all}
+table{border-collapse:collapse;width:100%;margin:10px 0}td{border:1px solid #ccc;padding:8px;font-family:monospace;font-size:15px}td:first-child{font-weight:bold;width:170px;font-family:system-ui}
+#summary{border:3px solid #25D366;padding:12px;border-radius:8px;display:none}.err{color:#b00}</style></head>
+<body>
+<h2>Connect 718-790-4775 (WhatsApp Business app → also Cloud API)</h2>
+<p>Click once. In the popup choose <b>"Connect your existing WhatsApp Business app"</b>, pick portfolio <b>INKredible Printing</b>,
+create a new WhatsApp account, enter <b>+1 718-790-4775</b>, then scan the QR on the phone and <b>allow chat history sharing</b>.</p>
+<button id="go" style="font-size:18px;padding:10px 20px" disabled>Loading…</button>
+<div id="summary"><h3>Result – copy this whole box to the bot right away</h3>
+<table><tr><td>event</td><td id="r_event">–</td></tr><tr><td>waba_id</td><td id="r_waba">–</td></tr>
+<tr><td>phone_number_id</td><td id="r_phone">–</td></tr><tr><td>business_id</td><td id="r_biz">–</td></tr>
+<tr><td>code (30-s life)</td><td id="r_code">–</td></tr><tr><td>error</td><td id="r_err" class="err">–</td></tr></table>
+<button id="copy">Copy result</button></div>
+<h3>Full log</h3><pre id="log"></pre>
+<script>
+const APP_ID = "4283633001899035";
+const DEFAULT_CONFIG_ID = "2007473389918406";      // "INKredible WA Coex v4" (Embedded Signup v4)
+// Optional ?config=<id> override, allowlisted only. Anything else falls back to the default.
+const ALLOWED_CONFIG_IDS = ["1146734457812901", "1576875670839401"];
+const CONFIG_PARAM = new URLSearchParams(location.search).get('config');
+const CONFIG_ID = (CONFIG_PARAM && ALLOWED_CONFIG_IDS.includes(CONFIG_PARAM)) ? CONFIG_PARAM : DEFAULT_CONFIG_ID;
+const GRAPH_VERSION = "v26.0";
+const ES_MODE = new URLSearchParams(location.search).get('v') === '4' ? 'v4' : 'v5';
+// v5 (released 2026-10-20): WhatsApp Business app onboarding (coexistence) is ON by default; featureType/sessionInfoVersion are not inputs.
+// v4 fallback (?v=4): extras with featureType per the coexistence doc.
+const EXTRAS = ES_MODE === 'v5'
+  ? { version: 'v5' }
+  : { setup: {}, featureType: 'whatsapp_business_app_onboarding', sessionInfoVersion: '3' };
+const R = {};
+const $ = (id) => document.getElementById(id);
+const log = (o) => { $('log').textContent += new Date().toISOString() + "  " + (typeof o === 'string' ? o : JSON.stringify(o)) + "\n"; };
+const set = (k, id, v) => { if (v === undefined || v === null || v === '') return; R[k] = v; $(id).textContent = v; $('summary').style.display = 'block'; };
+window.addEventListener('message', (e) => {
+  let host; try { host = new URL(e.origin).hostname; } catch { return; }
+  if (!/(^|\.)facebook\.com$/.test(host)) return;
+  let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
+  if (!d || d.type !== 'WA_EMBEDDED_SIGNUP') return;
+  log({session: d});
+  set('event', 'r_event', d.event);
+  const x = d.data || {};
+  set('waba_id', 'r_waba', x.waba_id); set('phone_number_id', 'r_phone', x.phone_number_id); set('business_id', 'r_biz', x.business_id);
+  if (d.event === 'CANCEL' || d.event === 'ERROR' || x.error_message) set('error', 'r_err', JSON.stringify(x));
+});
+window.fbAsyncInit = function () {
+  FB.init({ appId: APP_ID, autoLogAppEvents: true, xfbml: true, version: GRAPH_VERSION });
+  log('SDK ready (' + GRAPH_VERSION + ', origin ' + location.origin + ')');
+  $('go').disabled = false; $('go').textContent = 'Connect WhatsApp Business app';
+};
+$('go').onclick = () => {
+  log('launching config ' + CONFIG_ID + ' mode ' + ES_MODE + ' extras ' + JSON.stringify(EXTRAS));
+  FB.login((resp) => {
+    log({login_status: resp.status});
+    if (resp.authResponse && resp.authResponse.code) set('code', 'r_code', resp.authResponse.code);
+    else set('error', 'r_err', 'no code returned (status: ' + (resp.status || 'unknown') + ')');
+  }, {
+    config_id: CONFIG_ID,
+    response_type: 'code',
+    override_default_response_type: true,
+    extras: EXTRAS
+  });
+};
+$('copy').onclick = () => navigator.clipboard.writeText(JSON.stringify(R, null, 1) + "\n\n" + $('log').textContent).then(() => log('copied'));
+</script>
+<script async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js"></script>
+</body></html>
